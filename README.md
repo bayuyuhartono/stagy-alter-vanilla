@@ -74,3 +74,4 @@ Model diunduh dari Google Storage saat tracking pertama dimulai, jadi perlu kone
 Referensi: [MediaPipe Hand Landmarker JavaScript API](https://developers.google.com/edge/api/mediapipe/js/tasks-vision.handlandmarker).
 
 Tes render canvas di browser: buka `/tests/filter-preview.html` saat Vite berjalan. Halaman memakai frame sintetis tanpa akses webcam dan mengecek perubahan RGB serta clipping Negative/Posterize.
+# stagy-alter-vanilla
