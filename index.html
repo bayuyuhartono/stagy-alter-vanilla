@@ -7,9 +7,27 @@
     <title>MediaPipe Playground</title>
   </head>
   <body>
+    <svg class="color-grade" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="night-cinematic" color-interpolation-filters="sRGB">
+          <feColorMatrix type="saturate" values="0.72" />
+          <feColorMatrix type="matrix" values="
+            0.86 0 0 0 -0.022
+            0 0.90 0 0 -0.012
+            0 0 0.94 0 0.002
+            0 0 0 1 0" />
+          <feComponentTransfer>
+            <feFuncR type="gamma" amplitude="0.94" exponent="1.12" offset="0.008" />
+            <feFuncG type="gamma" amplitude="0.94" exponent="1.12" offset="0.012" />
+            <feFuncB type="gamma" amplitude="0.94" exponent="1.12" offset="0.018" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+    </svg>
     <main class="camera-view" aria-label="Hand tracking playground">
       <video id="webcam" autoplay playsinline muted></video>
       <canvas id="background" aria-hidden="true"></canvas>
+      <div class="ambient-shade" aria-hidden="true"></div>
       <canvas id="funky-window" aria-label="FunkyJS gesture filter"></canvas>
       <canvas id="overlay" aria-label="Gesture-controlled camera filter"></canvas>
       <p id="idle-prompt" class="idle-prompt">Click Start camera in the bottom-left corner.</p>
@@ -25,11 +43,11 @@
           <button type="button" data-filter="digicam" aria-pressed="false">Y2K Digicam</button>
           <button type="button" data-filter="negative" aria-pressed="false">Negative</button>
           <button type="button" data-filter="posterize" aria-pressed="false">Posterize</button>
-          <button type="button" data-filter="clean" aria-pressed="false">Clean</button>
+          <button type="button" data-filter="pixel" aria-pressed="false">Pixel</button>
         </div>
         <button id="toggle-camera" class="camera-toggle" type="button">Start camera</button>
       </div>
     </main>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

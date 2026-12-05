@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { applyNegative, applyPosterize } from '../src/pixel-effects.js';
+import { applyNegative, applyPosterize } from '../src/effects/pixel-effects.ts';
 
 const source = await readFile(new URL('../src/vendor/funky.js', import.meta.url), 'utf8');
 function effect() {

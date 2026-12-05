@@ -7,6 +7,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
+.color-grade { position: absolute; pointer-events: none; }
 .camera-view { position: fixed; inset: 0; overflow: hidden; }
 video, canvas {
   position: absolute;
@@ -17,6 +18,13 @@ video, canvas {
   transform: scaleX(-1);
 }
 canvas { pointer-events: none; }
+#background { filter: url('#night-cinematic'); }
+.ambient-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(3, 8, 15, .16) 70%, rgba(2, 5, 12, .48) 100%);
+}
 .idle-prompt {
   position: absolute;
   top: 50%;

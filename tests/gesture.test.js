@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findGestureFrame, getLCorner } from '../src/gesture.js';
+import { findGestureFrame, getLCorner } from '../src/tracking/frame-gesture.ts';
 
 function hand() {
   const points = Array.from({ length: 21 }, () => ({ x: 100, y: 40 }));

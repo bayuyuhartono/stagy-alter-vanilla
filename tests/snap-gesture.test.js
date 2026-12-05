@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSnapDetector } from '../src/snap-gesture.js';
+import { createSnapDetector } from '../src/tracking/snap-gesture.ts';
 
 function hand(pose, x = 200) {
   const points = Array.from({ length: 21 }, () => ({ x, y: 170 }));

@@ -13,7 +13,7 @@ canvas { width: 400px; max-width: 100%; height: auto; background: #222; }
 <div class="samples"><section><h2>Original</h2><canvas id="original" width="400" height="260"></canvas></section><section><h2>Posterize</h2><canvas id="posterize" width="400" height="260"></canvas></section><section><h2>Negative</h2><canvas id="negative" width="400" height="260"></canvas></section></div>
 <p id="status">Testing…</p>
 <script type="module">
-import { createFunkyFilter } from '/src/funky-filter.js';
+import { createFunkyFilter } from '/src/effects/funky-renderer.ts';
 const original = document.querySelector('#original');
 const context = original.getContext('2d');
 const gradient = context.createLinearGradient(0, 0, 400, 260);

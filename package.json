@@ -7,8 +7,10 @@
     "predev": "node scripts/prepare-assets.js",
     "dev": "vite",
     "prebuild": "node scripts/prepare-assets.js",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.32",
@@ -16,9 +18,10 @@
     "pixi-filters": "^6.0.4"
   },
   "devDependencies": {
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "typescript": "^5.9.3"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.18.0"
   }
 }
