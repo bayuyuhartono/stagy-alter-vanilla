@@ -1,4 +1,4 @@
-# MediaPipe + Vite starter
+# Alter by Stagy
 
 Hand tracking dengan vanilla TypeScript (strict), Vite, MediaPipe Tasks Vision, PixiJS 8, dan pixi-filters 6.
 
