@@ -17,18 +17,40 @@ video, canvas {
   transform: scaleX(-1);
 }
 canvas { pointer-events: none; }
-.hint {
+.idle-prompt {
   position: absolute;
-  right: max(24px, env(safe-area-inset-right));
-  bottom: max(24px, env(safe-area-inset-bottom));
-  left: 24px;
-  text-align: right;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(380px, calc(100% - 64px));
+  margin: 0;
+  color: #66716b;
+  font-size: clamp(14px, 2vw, 18px);
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+}
+.idle-prompt[hidden] { display: none; }
+.camera-ui {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  pointer-events: none;
   font-size: 13px;
   line-height: 1.6;
   text-shadow: 0 1px 5px #000, 0 0 12px #000;
 }
+.brand { grid-area: 1 / 1; display: block; width: 140px; max-width: 24vw; height: auto; filter: drop-shadow(0 2px 5px #0008); }
+.guide { grid-area: 1 / 2; text-align: right; justify-self: end; max-width: 360px; }
+.camera-toggle { grid-area: 3 / 1; align-self: end; justify-self: start; }
 #status { max-width: 360px; margin: 0 0 6px auto; }
+.gesture-help { margin: 0 0 6px auto; max-width: 360px; font-size: 11px; color: #ccc; }
 button {
+  pointer-events: auto;
   padding: 4px 0;
   border: 0;
   background: transparent;
@@ -42,7 +64,14 @@ button {
 button:hover { color: #c7e99a; }
 button:disabled { opacity: .6; cursor: wait; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
-.filter-options { display: flex; justify-content: flex-end; gap: 16px; margin: 4px 0; }
-.filter-options button { color: #aaa; text-decoration: none; }
+.filter-options { grid-area: 3 / 2; align-self: end; justify-self: end; display: flex; flex-wrap: nowrap; gap: 24px; max-width: 100%; overflow-x: auto; padding-bottom: 5px; text-align: right; pointer-events: auto; scrollbar-width: thin; }
+.filter-options button { flex: 0 0 auto; white-space: nowrap; color: #aaa; text-decoration: none; }
 .filter-options button[aria-pressed="true"] { color: #fff; text-decoration: underline; }
 .filter-options button:hover { color: #7ff4ff; }
+@media (max-width: 600px) {
+  .camera-ui { gap: 12px; font-size: 12px; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .brand { width: 104px; }
+  .guide { font-size: 11px; }
+  .gesture-help { font-size: 10px; }
+  .filter-options { gap: 16px; }
+}

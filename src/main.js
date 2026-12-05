@@ -1,17 +1,31 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import { findGestureFrame, getLCorner } from './gesture.js';
-import { createAnimeFilter } from './anime-filter.js';
-import { createCyberpunkFilter } from './cyberpunk-filter.js';
+import { createPixiFilter } from './pixi-filter.js';
+import { createSnapDetector } from './snap-gesture.js';
+import { createFunkyFilter, funkyWindowFilters } from './funky-filter.js';
 import './style.css';
 
 const video = document.querySelector('#webcam');
 const canvas = document.querySelector('#overlay');
+const funkyRenderer = createFunkyFilter(document.querySelector('#background'), document.querySelector('#funky-window'));
 let filterRenderer;
 const button = document.querySelector('#toggle-camera');
 const status = document.querySelector('#status');
+const idlePrompt = document.querySelector('#idle-prompt');
 const filterButtons = document.querySelectorAll('[data-filter]');
-const filters = { anime: createAnimeFilter, cyberpunk: createCyberpunkFilter };
+const filterNames = [...filterButtons].map((option) => option.dataset.filter);
+const filterLabels = Object.fromEntries([...filterButtons].map((option) => [option.dataset.filter, option.textContent]));
 let selectedFilter = 'cyberpunk';
+const snapDetector = createSnapDetector();
+let filterNoticeUntil = 0;
+
+function selectFilter(name, now = performance.now()) {
+  if (name === selectedFilter) return;
+  if (!funkyWindowFilters.has(name)) filterRenderer?.setFilter(name);
+  selectedFilter = name;
+  filterNoticeUntil = now + 1400;
+  filterButtons.forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.filter === name)));
+}
 
 const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 let landmarker;
@@ -48,16 +62,20 @@ async function loadModel() {
 }
 
 function stopCamera(message = 'Camera stopped. Start again to continue.') {
+  idlePrompt.hidden = false;
   cancelAnimationFrame(frameId);
   stream?.getTracks().forEach((track) => track.stop());
   stream = undefined;
   video.pause();
   video.srcObject = null;
   filterRenderer?.clear();
+  funkyRenderer.clear();
   lastVideoTime = -1;
   filterFrame = null;
   lastGestureTime = 0;
   previousFrameTime = 0;
+  snapDetector.reset();
+  filterNoticeUntil = 0;
   button.textContent = 'Start camera';
   status.textContent = message;
 }
@@ -67,14 +85,12 @@ function renderFrame() {
   try {
     if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
-      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-      }
       const start = performance.now();
       const result = landmarker.detectForVideo(video, start);
-      filterRenderer?.clear();
-      const target = findGestureFrame(result.landmarks, canvas.width, canvas.height);
+      if (snapDetector.update(result.landmarks, video.videoWidth, video.videoHeight, start)) {
+        selectFilter(filterNames[(filterNames.indexOf(selectedFilter) + 1) % filterNames.length], start);
+      }
+      const target = findGestureFrame(result.landmarks, video.videoWidth, video.videoHeight);
       const elapsed = previousFrameTime ? start - previousFrameTime : 33;
       previousFrameTime = start;
       if (target) {
@@ -87,10 +103,16 @@ function renderFrame() {
       } else if (start - lastGestureTime > 200) {
         filterFrame = null;
       }
-      if (filterFrame) filterRenderer.draw(video, filterFrame, start);
-      const lCount = result.landmarks.filter((hand) => getLCorner(hand, canvas.width, canvas.height)).length;
-      const hint = filterFrame
-        ? `${selectedFilter === 'anime' ? 'Chakra' : 'Cyberpunk'} mode on. Move your hands to resize the window.`
+      funkyRenderer.draw(video, filterFrame, selectedFilter, start);
+      if (filterFrame && !funkyWindowFilters.has(selectedFilter)) filterRenderer.draw(video, filterFrame, start);
+      else filterRenderer.clear();
+      const lCount = result.landmarks.filter((hand) => getLCorner(hand, video.videoWidth, video.videoHeight)).length;
+      const hint = start < filterNoticeUntil
+        ? `${filterLabels[selectedFilter]} selected. Make two L gestures to see the filter.`
+        : snapDetector.isReady(start)
+          ? 'Ready to switch. Release your thumb and index finger.'
+        : filterFrame
+        ? `${filterLabels[selectedFilter]} mode on. Move your hands to resize the window.`
         : result.landmarks.length < 2
           ? `${result.landmarks.length}/2 hands visible. Keep both hands inside the camera view.`
           : lCount < 2
@@ -111,10 +133,16 @@ async function startCamera() {
     return;
   }
   busy = true;
+  idlePrompt.hidden = true;
   button.disabled = true;
   button.textContent = 'Getting ready…';
   try {
-    filterRenderer ??= filters[selectedFilter](canvas);
+    if (!filterRenderer) {
+      const renderer = await createPixiFilter(canvas, funkyWindowFilters.has(selectedFilter) ? 'cyberpunk' : selectedFilter);
+      if (disposed) { renderer.dispose(); return; }
+      filterRenderer = renderer;
+      if (!funkyWindowFilters.has(selectedFilter)) filterRenderer.setFilter(selectedFilter);
+    }
     await loadModel();
     if (disposed) return;
     status.textContent = 'Waiting for camera permission…';
@@ -158,14 +186,8 @@ filterButtons.forEach((filterButton) => {
     const nextFilter = filterButton.dataset.filter;
     if (nextFilter === selectedFilter) return;
     try {
-      if (filterRenderer) {
-        const nextRenderer = filters[nextFilter](canvas);
-        filterRenderer.dispose();
-        filterRenderer = nextRenderer;
-        filterRenderer.clear();
-      }
-      selectedFilter = nextFilter;
-      filterButtons.forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.filter === selectedFilter)));
+      selectFilter(nextFilter);
+      snapDetector.reset();
       if (!stream && !busy) status.textContent = `${filterButton.textContent} selected. Start the camera to begin.`;
     } catch (error) {
       console.error(error);

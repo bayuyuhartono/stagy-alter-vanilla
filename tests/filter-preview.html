@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Filter rendering smoke test</title>
+<style>
+body { background: #141819; color: #fff; font: 15px system-ui; padding: 24px; }
+.samples { display: flex; gap: 20px; flex-wrap: wrap; }
+canvas { width: 400px; max-width: 100%; height: auto; background: #222; }
+#status { white-space: pre-wrap; }
+</style>
+<h1>Filter rendering smoke test</h1>
+<p>Synthetic camera frame. No webcam access required. Transparent area outside the rectangle appears dark.</p>
+<div class="samples"><section><h2>Original</h2><canvas id="original" width="400" height="260"></canvas></section><section><h2>Posterize</h2><canvas id="posterize" width="400" height="260"></canvas></section><section><h2>Negative</h2><canvas id="negative" width="400" height="260"></canvas></section></div>
+<p id="status">Testing…</p>
+<script type="module">
+import { createFunkyFilter } from '/src/funky-filter.js';
+const original = document.querySelector('#original');
+const context = original.getContext('2d');
+const gradient = context.createLinearGradient(0, 0, 400, 260);
+gradient.addColorStop(0, '#f0b894'); gradient.addColorStop(.5, '#596f8b'); gradient.addColorStop(1, '#8cdc95');
+context.fillStyle = gradient; context.fillRect(0, 0, 400, 260);
+context.fillStyle = '#202a43'; context.fillRect(80, 70, 50, 45);
+context.fillStyle = '#faf1df'; context.beginPath(); context.arc(270, 140, 42, 0, Math.PI*2); context.fill();
+Object.assign(original, { videoWidth: 400, videoHeight: 260, currentTime: 1 });
+const rect = { x: 30, y: 30, width: 340, height: 200 };
+try {
+  const reports = [];
+  for (const name of ['posterize', 'negative']) {
+    const background = document.createElement('canvas');
+    const overlay = document.querySelector(`#${name}`);
+    const renderer = createFunkyFilter(background, overlay);
+    renderer.draw(original, rect, name, 1000);
+    const pixels = overlay.getContext('2d');
+    const before = context.getImageData(180, 130, 1, 1).data;
+    const after = pixels.getImageData(180, 130, 1, 1).data;
+    if (pixels.getImageData(0, 0, 1, 1).data[3] !== 0) throw Error(`${name}: leaked outside clip`);
+    if (after[3] !== 255 || before.slice(0, 3).every((value, i) => value === after[i])) throw Error(`${name}: frame not transformed`);
+    if (name === 'negative' && !before.slice(0, 3).every((value, i) => after[i] === 255-value)) throw Error('Negative RGB incorrect');
+    reports.push(`PASS ${name}: RGB [${[...before].slice(0,3)}] → [${[...after].slice(0,3)}]; outside clip transparent`);
+  }
+  document.querySelector('#status').textContent = reports.join('\n');
+} catch (error) { document.querySelector('#status').textContent = `FAIL: ${error.message}`; }
+</script>
+</html>

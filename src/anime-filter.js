@@ -1,6 +1,6 @@
 import { createShaderFilter } from './shader-filter.js';
 
-const fragmentSource = `
+export const animeFragmentSource = `
 precision mediump float;
 uniform sampler2D camera;
 uniform vec2 resolution;
@@ -87,5 +87,5 @@ void main() {
 }`;
 
 export function createAnimeFilter(canvas) {
-  return createShaderFilter(canvas, fragmentSource);
+  return createShaderFilter(canvas, animeFragmentSource);
 }

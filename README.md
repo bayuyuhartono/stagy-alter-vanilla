@@ -1,14 +1,22 @@
 # MediaPipe + Vite starter
 
-Basic hand tracking dengan vanilla JavaScript, Vite, dan MediaPipe Tasks Vision.
+Hand tracking dengan vanilla JavaScript, Vite, MediaPipe Tasks Vision, PixiJS 8, dan pixi-filters 6.
 
 ## Gesture filter
 
-Pilih **Cyberpunk** atau **Anime** lewat kontrol teks di kanan bawah. Cyberpunk menjadi pilihan awal: neon cyan–magenta, outline bercahaya, RGB split, scanline, glitch horizontal, dan grid hologram. Filter Anime tetap tersedia dengan shader yang sama seperti versi sebelumnya. Pergantian filter tidak mematikan webcam.
+Normal view memakai **Scramble** asli dari [43081j/funky](https://github.com/43081j/funky), yaitu `effectRandomOffset`. Di dalam kotak tersedia **Cyberpunk**, **Analog 35mm**, **Y2K Digicam**, **Negative**, **Posterize**, dan **Clean**. Blurry dan ASCII Terminal sudah dihapus.
 
-Buat bentuk L dengan jempol dan telunjuk di kedua tangan, lipat jari lainnya. Posisikan di dua sudut diagonal (kiri atas dan kanan bawah, atau sebaliknya), dengan jari mengarah ke dalam kotak. Area di antara sudut tangan mendapat efek anime bernuansa Naruto: cel-shading empat tingkat, outline Sobel tebal, hatch manga pada bayangan, api chakra oranye, speed lines, dan partikel bergerak dengan cadence animasi 12 fps (tracking tangan tetap real-time). Bagian luar tetap video asli. Efek ini stilisasi kamera real-time, bukan model AI yang mengubah wajah menjadi karakter. Gerakkan tangan untuk mengubah ukuran, lalu lepas gesture untuk menghilangkan filter. Gunakan pencahayaan yang cukup dan pastikan kedua tangan terlihat utuh.
+Buat L dengan telunjuk dan jempol kedua tangan, dengan jari mengarah ke dalam dari dua sudut diagonal. Kotak mengikuti tangan dengan smoothing 30 ms dan toleransi kehilangan gesture 200 ms. Lepas gesture untuk kembali ke background Scramble. Pilihan filter berupa teks di kanan bawah. Clean menampilkan frame kamera asli tanpa efek di dalam kotak; background tetap Scramble.
 
-Posisi kotak memakai smoothing 30 ms dan toleransi kehilangan gesture 200 ms. Efek memakai shader WebGL pada GPU tanpa membaca piksel tiap frame. Browser perlu mendukung WebGL; preferensi reduced motion menghentikan animasi kedua filter. Hint menampilkan jumlah tangan dan bentuk L yang terdeteksi. Preview dan overlay sama-sama mirrored dan memakai `object-fit: cover` agar tetap sejajar saat layar berubah ukuran.
+Cyberpunk, Analog, dan Digicam memakai PixiJS. Negative menerapkan inversi RGB langsung pada frame (hasil setara `effectNegative`, tanpa ketergantungan CSS `-webkit-filter` legacy); Posterize menerapkan quantization midpoint Funky langsung pada piksel dengan 4 tingkat per channel agar efeknya lebih tegas (versi asli memakai 8). Background memakai handler `effectRandomOffset` asli, dibatasi 24 fps. Efek Funky memakai operasi piksel CPU; tracking tetap membaca frame kamera asli. Mode reduced motion menampilkan background video tanpa jitter Scramble.
+
+Library Funky dibundel lokal di `src/vendor/funky.js` dengan lisensi MIT aslinya. Adapter tidak menjalankan constructor webcam legacy atau timer bawaan Funky: stream tetap dimiliki aplikasi lewat `getUserMedia` modern. Preview background, overlay Funky, dan overlay Pixi sama-sama mirrored dengan `object-fit: cover`.
+
+## Ganti filter dengan jentik
+
+Pinch telunjuk dan jempol, lalu lepaskan di depan kamera untuk mengganti filter berurutan: Cyberpunk → Analog 35mm → Y2K Digicam → Negative → Posterize → Clean → kembali ke Cyberpunk. Dekatkan ujung telunjuk dan jempol, lalu pisahkan; tidak perlu ditahan atau dilepas ke arah tertentu. Hint “Ready to switch” muncul saat kontak terbaca. Satu frame kontak cukup, dengan jendela pelepasan 350 ms dan toleransi hilang tracking 120 ms. Ada cooldown 850 ms untuk mencegah pergantian berulang. Setelah itu bentuk dua L lagi untuk melihat filter baru; tombol filter tetap bisa dipakai.
+
+Deteksi ini perkiraan visual dari landmark, tanpa mikrofon. Jentikan yang tertutup tangan lain atau terlalu cepat untuk frame kamera bisa terlewat. Hint bahasa Inggris menampilkan filter yang terpilih. Tes memakai urutan landmark sintetis, bukan rekaman jentikan nyata.
 
 ## Jalankan
 
@@ -29,15 +37,22 @@ npm run preview
 ## Struktur
 
 - `src/main.js`: load model, lifecycle kamera, inference, dan render area filter.
+- `src/pixi-filter.js`: renderer PixiJS, video texture, mask kotak, dan preset pixi-filters.
+- `src/funky-filter.js`: adapter efek Funky untuk background dan filter kotak.
+- `src/pixel-effects.js`: inversi RGB Negative dan quantization Posterize.
+- `src/vendor/funky.js`: library Funky asli; lisensi di `src/vendor/LICENSE.funky`.
 - `src/gesture.js`: deteksi bentuk L dan posisi kotak filter.
-- `src/anime-filter.js`: shader cel-shading, outline, dan animasi chakra.
-- `src/cyberpunk-filter.js`: shader neon, hologram, dan glitch.
-- `src/shader-filter.js`: renderer WebGL bersama dan lifecycle resource GPU.
+- `src/snap-gesture.js`: urutan kontak/lepas jari, pencocokan tangan, dan cooldown jentik.
+- `src/anime-filter.js`: shader Anime lama yang disimpan sebagai referensi.
+- `src/cyberpunk-filter.js`: versi shader Cyberpunk lama yang disimpan sebagai referensi.
+- `src/shader-filter.js`: renderer WebGL lama yang disimpan sebagai referensi; renderer aktif memakai PixiJS.
 - `src/style.css`: kamera full screen dengan hint bahasa Inggris di kanan bawah.
 - `scripts/prepare-assets.js`: salin WASM dari package terpasang ke `public/wasm` sebelum dev/build.
 
-Ubah efek di `fragmentSource` dalam `src/anime-filter.js` dan aturan gesture di `src/gesture.js`. Sesuaikan `numHands` dan confidence di `loadModel()`. Jalankan `node --test` untuk mengecek logika gesture.
+Ubah preset filter di `src/pixi-filter.js`, dan aturan gesture di `src/gesture.js`. Sesuaikan `numHands` dan confidence di `loadModel()`. Jalankan `node --test` untuk mengecek logika gesture.
 
 Model diunduh dari Google Storage saat tracking pertama dimulai, jadi perlu koneksi internet. WASM disajikan lokal dengan versi yang sesuai package. Video diproses di browser. Kamera membutuhkan localhost atau HTTPS; buka melalui HTTP IP LAN tidak cukup.
 
 Referensi: [MediaPipe Hand Landmarker JavaScript API](https://developers.google.com/edge/api/mediapipe/js/tasks-vision.handlandmarker).
+
+Tes render canvas di browser: buka `/tests/filter-preview.html` saat Vite berjalan. Halaman memakai frame sintetis tanpa akses webcam dan mengecek perubahan RGB serta clipping Negative/Posterize.
