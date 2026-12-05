@@ -42,3 +42,7 @@ button {
 button:hover { color: #c7e99a; }
 button:disabled { opacity: .6; cursor: wait; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+.filter-options { display: flex; justify-content: flex-end; gap: 16px; margin: 4px 0; }
+.filter-options button { color: #aaa; text-decoration: none; }
+.filter-options button[aria-pressed="true"] { color: #fff; text-decoration: underline; }
+.filter-options button:hover { color: #7ff4ff; }

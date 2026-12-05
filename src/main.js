@@ -1,12 +1,17 @@
-import { DrawingUtils, FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { findGestureFrame, getLCorner } from './gesture.js';
+import { createAnimeFilter } from './anime-filter.js';
+import { createCyberpunkFilter } from './cyberpunk-filter.js';
 import './style.css';
 
 const video = document.querySelector('#webcam');
 const canvas = document.querySelector('#overlay');
-const context = canvas.getContext('2d');
-const drawing = new DrawingUtils(context);
+let filterRenderer;
 const button = document.querySelector('#toggle-camera');
 const status = document.querySelector('#status');
+const filterButtons = document.querySelectorAll('[data-filter]');
+const filters = { anime: createAnimeFilter, cyberpunk: createCyberpunkFilter };
+let selectedFilter = 'cyberpunk';
 
 const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 let landmarker;
@@ -15,6 +20,10 @@ let frameId;
 let lastVideoTime = -1;
 let busy = false;
 let disposed = false;
+let filterFrame = null;
+let lastGestureTime = 0;
+let previousFrameTime = 0;
+const gestureHint = 'Make an L with each thumb and index finger. Hold them at opposite corners, pointing inward.';
 
 async function loadModel() {
   if (landmarker) return;
@@ -44,8 +53,11 @@ function stopCamera(message = 'Camera stopped. Start again to continue.') {
   stream = undefined;
   video.pause();
   video.srcObject = null;
-  context.clearRect(0, 0, canvas.width, canvas.height);
+  filterRenderer?.clear();
   lastVideoTime = -1;
+  filterFrame = null;
+  lastGestureTime = 0;
+  previousFrameTime = 0;
   button.textContent = 'Start camera';
   status.textContent = message;
 }
@@ -61,12 +73,30 @@ function renderFrame() {
       }
       const start = performance.now();
       const result = landmarker.detectForVideo(video, start);
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      for (const landmarks of result.landmarks) {
-        drawing.drawConnectors(landmarks, HandLandmarker.HAND_CONNECTIONS, { color: '#c7e99a', lineWidth: 3 });
-        drawing.drawLandmarks(landmarks, { color: '#ffffff', fillColor: '#c7e99a', radius: 4, lineWidth: 1 });
+      filterRenderer?.clear();
+      const target = findGestureFrame(result.landmarks, canvas.width, canvas.height);
+      const elapsed = previousFrameTime ? start - previousFrameTime : 33;
+      previousFrameTime = start;
+      if (target) {
+        const blend = 1 - Math.exp(-elapsed / 30);
+        if (!filterFrame) filterFrame = { ...target };
+        else for (const key of ['x', 'y', 'width', 'height']) {
+          filterFrame[key] += (target[key] - filterFrame[key]) * blend;
+        }
+        lastGestureTime = start;
+      } else if (start - lastGestureTime > 200) {
+        filterFrame = null;
       }
-      // Extend your project here using result.landmarks / result.handedness.
+      if (filterFrame) filterRenderer.draw(video, filterFrame, start);
+      const lCount = result.landmarks.filter((hand) => getLCorner(hand, canvas.width, canvas.height)).length;
+      const hint = filterFrame
+        ? `${selectedFilter === 'anime' ? 'Chakra' : 'Cyberpunk'} mode on. Move your hands to resize the window.`
+        : result.landmarks.length < 2
+          ? `${result.landmarks.length}/2 hands visible. Keep both hands inside the camera view.`
+          : lCount < 2
+            ? `${lCount}/2 L gestures ready. Extend both thumbs and index fingers; curl the other fingers.`
+            : 'L gestures ready. Move your hands to opposite corners and point your fingers inward.';
+      if (status.textContent !== hint) status.textContent = hint;
     }
     frameId = requestAnimationFrame(renderFrame);
   } catch (error) {
@@ -84,6 +114,7 @@ async function startCamera() {
   button.disabled = true;
   button.textContent = 'Getting ready…';
   try {
+    filterRenderer ??= filters[selectedFilter](canvas);
     await loadModel();
     if (disposed) return;
     status.textContent = 'Waiting for camera permission…';
@@ -100,7 +131,7 @@ async function startCamera() {
     await video.play();
     stream.getVideoTracks()[0].addEventListener('ended', () => stopCamera('Camera disconnected. Start again to reconnect.'), { once: true });
     button.textContent = 'Stop camera';
-    status.textContent = 'Hold your hands in view with good lighting.';
+    status.textContent = gestureHint;
     renderFrame();
   } catch (error) {
     console.error(error);
@@ -122,10 +153,32 @@ button.addEventListener('click', () => {
   else void startCamera();
 });
 
+filterButtons.forEach((filterButton) => {
+  filterButton.addEventListener('click', () => {
+    const nextFilter = filterButton.dataset.filter;
+    if (nextFilter === selectedFilter) return;
+    try {
+      if (filterRenderer) {
+        const nextRenderer = filters[nextFilter](canvas);
+        filterRenderer.dispose();
+        filterRenderer = nextRenderer;
+        filterRenderer.clear();
+      }
+      selectedFilter = nextFilter;
+      filterButtons.forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.filter === selectedFilter)));
+      if (!stream && !busy) status.textContent = `${filterButton.textContent} selected. Start the camera to begin.`;
+    } catch (error) {
+      console.error(error);
+      stopCamera('Could not switch filters. Reload the page and try again.');
+    }
+  });
+});
+
 function dispose() {
   disposed = true;
   stopCamera();
   landmarker?.close();
+  filterRenderer?.dispose();
 }
 window.addEventListener('pagehide', dispose, { once: true });
 window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });

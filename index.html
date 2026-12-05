@@ -9,9 +9,13 @@
   <body>
     <main class="camera-view" aria-label="Hand tracking playground">
       <video id="webcam" autoplay playsinline muted></video>
-      <canvas id="overlay" aria-label="Hand landmark visualization"></canvas>
+      <canvas id="overlay" aria-label="Gesture-controlled camera filter"></canvas>
       <div class="hint">
         <p id="status" role="status" aria-live="polite">Start the camera and allow access to begin.</p>
+        <div class="filter-options" role="group" aria-label="Camera filter">
+          <button type="button" data-filter="anime" aria-pressed="false">Anime</button>
+          <button type="button" data-filter="cyberpunk" aria-pressed="true">Cyberpunk</button>
+        </div>
         <button id="toggle-camera" type="button">Start camera</button>
       </div>
     </main>
