@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b110e" />
+    <title>MediaPipe Playground</title>
+  </head>
+  <body>
+    <main class="camera-view" aria-label="Hand tracking playground">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="overlay" aria-label="Hand landmark visualization"></canvas>
+      <div class="hint">
+        <p id="status" role="status" aria-live="polite">Start the camera and allow access to begin.</p>
+        <button id="toggle-camera" type="button">Start camera</button>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
