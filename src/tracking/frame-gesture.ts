@@ -86,3 +86,74 @@ export function findGestureFrame(
     height: Math.min(height, Math.max(a.y, b.y)) - y,
   };
 }
+
+// Keep following a closing pinch after it stops looking like an L.
+export function createGestureFrameTracker() {
+  let reference: {
+    frame: FrameRect;
+    wrists: Point[];
+    gaps: number[];
+  } | null = null;
+
+  return {
+    reset() {
+      reference = null;
+    },
+    update(hands: readonly HandLandmarks[], width: number, height: number) {
+      const frame = findGestureFrame(hands, width, height);
+      if (hands.length !== 2) return null;
+      const measurements = hands.map((hand) => {
+        const points = hand.map(({ x, y }) => ({ x: x * width, y: y * height }));
+        const palm = distance(points[0], points[9]);
+        return {
+          wrist: points[0],
+          palm,
+          gap: distance(points[4], points[8]) / palm,
+        };
+      });
+      if (measurements.some(({ palm }) => palm < 12)) return null;
+      if (!reference) {
+        if (!frame) return null;
+        reference = {
+          frame,
+          wrists: measurements.map(({ wrist }) => wrist),
+          gaps: measurements.map(({ gap }) => gap),
+        };
+      }
+      const baseline = reference;
+      const matchCost = (reversed: boolean) => measurements.reduce(
+        (sum, measurement, index) => sum + distance(
+          measurement.wrist, baseline.wrists[reversed ? 1 - index : index],
+        ), 0,
+      );
+      if (matchCost(true) < matchCost(false)) measurements.reverse();
+      if (measurements.some(({ wrist, palm }, index) =>
+        distance(wrist, baseline.wrists[index]) > palm * 2,
+      )) {
+        reference = null;
+        return null;
+      }
+      // Use the same contact threshold as snap detection, so no sliver remains.
+      const scale = Math.min(1, ...measurements.map(({ gap }, index) =>
+        Math.max(0, (gap - 0.42) / Math.max(0.01, baseline.gaps[index] - 0.42)),
+      ));
+      if (!frame && scale >= 0.9) return null;
+      if (frame) {
+        baseline.frame = frame;
+        baseline.wrists = measurements.map(({ wrist }) => wrist);
+      }
+      const center = {
+        x: baseline.frame.x + baseline.frame.width / 2,
+        y: baseline.frame.y + baseline.frame.height / 2,
+      };
+      const frameWidth = baseline.frame.width * scale;
+      const frameHeight = baseline.frame.height * scale;
+      return {
+        x: center.x - frameWidth / 2,
+        y: center.y - frameHeight / 2,
+        width: frameWidth,
+        height: frameHeight,
+      };
+    },
+  };
+}

@@ -6,7 +6,7 @@ Hand tracking dengan vanilla TypeScript (strict), Vite, MediaPipe Tasks Vision, 
 
 Normal view memakai **Night Cinematic**: exposure gelap, warna muted, shadow dingin, dan vignette halus. Di dalam kotak tersedia **Cyberpunk**, **Analog 35mm**, **Y2K Digicam**, **Negative**, **Posterize**, dan **Pixel**. Blurry dan ASCII Terminal sudah dihapus.
 
-Buat L dengan telunjuk dan jempol kedua tangan, dengan jari mengarah ke dalam dari dua sudut diagonal. Kotak mengikuti tangan dengan smoothing 30 ms dan toleransi kehilangan gesture 200 ms. Lepas gesture untuk kembali ke background Night Cinematic. Pilihan filter berupa teks di kanan bawah. Pixel menampilkan kamera dengan blok piksel 12px di dalam kotak; background tetap Night Cinematic.
+Buat L dengan telunjuk dan jempol kedua tangan, dengan jari mengarah ke dalam dari dua sudut diagonal. Kotak mengikuti tangan dengan smoothing 30 ms dan toleransi kehilangan gesture 200 ms. Saat telunjuk dan jempol merapat, kotak ikut mengecil sampai nol pada ambang kontak snap tanpa sisa celah. Lepas gesture untuk kembali ke background Night Cinematic. Pilihan filter berupa teks di kanan bawah. Pixel menampilkan kamera dengan blok piksel 12px di dalam kotak; background tetap Night Cinematic.
 
 Cyberpunk, Analog, dan Digicam memakai PixiJS. Negative menerapkan inversi RGB langsung pada frame (hasil setara `effectNegative`, tanpa ketergantungan CSS `-webkit-filter` legacy); Posterize menerapkan quantization midpoint Funky langsung pada piksel dengan 4 tingkat per channel agar efeknya lebih tegas (versi asli memakai 8). Background disalin dari kamera setiap frame lalu diberi grading Night Cinematic pada layer canvas terpisah. Efek Funky memakai operasi piksel CPU; tracking tetap membaca frame kamera asli.
 

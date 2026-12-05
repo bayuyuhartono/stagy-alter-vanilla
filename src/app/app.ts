@@ -1,6 +1,6 @@
 import type { HandLandmarker } from "@mediapipe/tasks-vision";
 import { requestCamera, stopStream } from "../camera/stream.ts";
-import { findGestureFrame, getLCorner } from "../tracking/frame-gesture.ts";
+import { createGestureFrameTracker, getLCorner } from "../tracking/frame-gesture.ts";
 import { createSnapDetector } from "../tracking/snap-gesture.ts";
 import { loadHandTracker } from "../tracking/hand-tracker.ts";
 import type { FrameRect } from "../tracking/types.ts";
@@ -32,6 +32,7 @@ export function startApp(): () => void {
   );
   let selectedFilter: FilterName = "cyberpunk";
   const snapDetector = createSnapDetector();
+  const gestureFrameTracker = createGestureFrameTracker();
   let filterNoticeUntil = 0;
 
   function selectFilter(name: FilterName, now = performance.now()) {
@@ -79,6 +80,7 @@ export function startApp(): () => void {
     lastGestureTime = 0;
     previousFrameTime = 0;
     snapDetector.reset();
+    gestureFrameTracker.reset();
     filterNoticeUntil = 0;
     button.textContent = "Start camera";
     status.textContent = message;
@@ -109,7 +111,7 @@ export function startApp(): () => void {
             start,
           );
         }
-        const target = findGestureFrame(
+        const target = gestureFrameTracker.update(
           result.landmarks,
           video.videoWidth,
           video.videoHeight,
@@ -119,13 +121,16 @@ export function startApp(): () => void {
         if (target) {
           const blend = 1 - Math.exp(-elapsed / 30);
           if (!filterFrame) filterFrame = { ...target };
-          else
+          else if (target.width === 0 || target.height === 0) {
+            filterFrame = { ...target };
+          } else
             for (const key of ["x", "y", "width", "height"] as const) {
               filterFrame[key] += (target[key] - filterFrame[key]) * blend;
             }
           lastGestureTime = start;
         } else if (start - lastGestureTime > 200) {
           filterFrame = null;
+          gestureFrameTracker.reset();
         }
         funkyRenderer.draw(video, filterFrame, selectedFilter, start);
         if (filterFrame && !isFunkyFilter(selectedFilter))

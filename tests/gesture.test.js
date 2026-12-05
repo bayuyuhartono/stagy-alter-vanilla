@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findGestureFrame, getLCorner } from '../src/tracking/frame-gesture.ts';
+import { findGestureFrame, getLCorner, createGestureFrameTracker } from '../src/tracking/frame-gesture.ts';
 
 function hand() {
   const points = Array.from({ length: 21 }, () => ({ x: 100, y: 40 }));
@@ -58,4 +58,34 @@ test('perspective-narrowed L and partly extended spare fingers remain usable', (
     a[base + 3] = { x: a[base].x, y: 170 / 480 };
   }
   assert.ok(findGestureFrame([a, opposite(a)], 640, 480));
+});
+
+
+test('pinching shrinks the active frame through contact without an empty gap', () => {
+  const tracker = createGestureFrameTracker();
+  const a = hand();
+  const b = opposite(a);
+  const initial = tracker.update([a, b], 640, 480);
+  const closing = a.map((point) => ({ ...point }));
+  closing[4] = { x: 120 / 640, y: 150 / 480 };
+  const smaller = tracker.update([closing, b], 640, 480);
+  assert.ok(smaller.width > 0 && smaller.width < initial.width);
+  assert.ok(smaller.height > 0 && smaller.height < initial.height);
+  closing[4] = { ...closing[8] };
+  const closed = tracker.update([b, closing], 640, 480);
+  assert.equal(closed.width, 0);
+  assert.equal(closed.height, 0);
+  const reopened = tracker.update([a, b], 640, 480);
+  assert.deepEqual(reopened, initial);
+});
+
+test('pinch continuation requires an existing frame and resets with the camera', () => {
+  const tracker = createGestureFrameTracker();
+  const a = hand();
+  const closed = a.map((point) => ({ ...point }));
+  closed[4] = { ...closed[8] };
+  assert.equal(tracker.update([closed, opposite(a)], 640, 480), null);
+  assert.ok(tracker.update([a, opposite(a)], 640, 480));
+  tracker.reset();
+  assert.equal(tracker.update([closed, opposite(a)], 640, 480), null);
 });
